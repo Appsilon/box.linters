@@ -271,3 +271,27 @@ test_that("box_usage_linter skips allowed destructure assignment objects", {
 
   lintr::expect_lint(code, NULL, linter)
 })
+
+test_that("box_usage_linter skips allowed replacement functions", {
+  linter <- box_usage_linter()
+
+  code <- "box::use(
+    methods[
+      `my_slot<-` = `slot<-`,
+      setClass,
+    ],
+  )
+
+  `my_attr<-` <- function(x, value) {
+    attr(x, 'my') <- value
+    x
+  }
+
+  setClass('Person', slots = c(name = 'character'))
+  person <- new('Person')
+  my_slot(person, 'name') <- 'John'
+  my_attr(person) <- 1
+  "
+
+  lintr::expect_lint(code, NULL, linter)
+})

@@ -181,3 +181,109 @@ test_that("box_unused_att_pkg_fun_linter allows functions called as objects", {
 
   lintr::expect_lint(good_box_usage, NULL, linters = linter)
 })
+
+test_that("box_unused_att_pkg_fun_linter skips used replacement functions", {
+  linter <- box_unused_att_pkg_fun_linter()
+
+  good_box_usage <- "box::use(
+  methods[
+    `slot<-`,
+    setClass,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+slot(person, 'name') <- 'John'
+"
+
+  lintr::expect_lint(good_box_usage, NULL, linters = linter)
+})
+
+test_that("box_unused_att_pkg_fun_linter skips replacement functions with = and ->", {
+  linter <- box_unused_att_pkg_fun_linter()
+
+  good_box_usage_eq <- "box::use(
+  methods[
+    `slot<-`,
+    setClass,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+slot(person, 'name') = 'John'
+"
+
+  good_box_usage_right <- "box::use(
+  methods[
+    `slot<-`,
+    setClass,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+'John' -> slot(person, 'name')
+"
+
+  lintr::expect_lint(good_box_usage_eq, NULL, linters = linter)
+  lintr::expect_lint(good_box_usage_right, NULL, linters = linter)
+})
+
+test_that("box_unused_att_pkg_fun_linter skips aliased replacement functions", {
+  linter <- box_unused_att_pkg_fun_linter()
+
+  good_box_usage <- "box::use(
+  methods[
+    `my_slot<-` = `slot<-`,
+    setClass,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+my_slot(person, 'name') <- 'John'
+"
+
+  lintr::expect_lint(good_box_usage, NULL, linters = linter)
+})
+
+test_that("box_unused_att_pkg_fun_linter blocks replacement function when only getter is used", {
+  linter <- box_unused_att_pkg_fun_linter()
+  lint_message <- rex::rex("Imported function unused.")
+
+  bad_box_usage <- "box::use(
+  methods[
+    `slot<-`,
+    setClass,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+slot(person, 'name')
+"
+
+  lintr::expect_lint(bad_box_usage, list(message = lint_message), linters = linter)
+})
+
+test_that("box_unused_att_pkg_fun_linter blocks getter when only replacement is used", {
+  linter <- box_unused_att_pkg_fun_linter()
+  lint_message <- rex::rex("Imported function unused.")
+
+  bad_box_usage <- "box::use(
+  methods[
+    `slot<-`,
+    setClass,
+    slot,
+  ],
+)
+
+setClass('Person', slots = c(name = 'character'))
+person <- new('Person')
+slot(person, 'name') <- 'John'
+"
+
+  lintr::expect_lint(bad_box_usage, list(message = lint_message), linters = linter)
+})

@@ -212,3 +212,22 @@ test_that("get_destructure_objects returns object names declared", {
 
   expect_equal(result$text, expected_results)
 })
+
+test_that("get_function_calls handles replacement function calls", {
+  code <- "
+    slot(person, paste0('na', 'me')) <- 'John'
+    attr(x, 'a') = 1
+    'val' -> comment(x)
+    names(y)[1] <- 'first'
+    paste0('a', 'b') := 1
+  "
+
+  xml_code <- code_to_xml_expr(code)
+  result <- get_function_calls(xml_code)
+  expected_results <- c(
+    "slot<-", "paste0", "attr<-", "comment<-", "names", "names<-", "paste0"
+  )
+
+  expect_setequal(result$text, expected_results)
+  expect_equal(length(result$xml_nodes), length(result$text))
+})

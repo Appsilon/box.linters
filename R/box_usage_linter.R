@@ -77,11 +77,15 @@ box_usage_linter <- function() {
     base_pkgs <- get_base_packages()
     function_calls <- get_function_calls(xml)
     special_calls <- get_special_calls(xml)
-    function_special_calls <- c(function_calls$xml_nodes, special_calls$xml_nodes)
+    function_special_calls <- c(
+      unclass(function_calls$xml_nodes),
+      unclass(special_calls$xml_nodes)
+    )
+    function_special_calls_text <- c(function_calls$text, special_calls$text)
 
-    lapply(function_special_calls, function(fun_call) {
-      fun_call_text <- xml2::xml_text(fun_call)
-      fun_call_text <- gsub("[`'\"]", "", fun_call_text)
+    lapply(seq_along(function_special_calls), function(i) {
+      fun_call <- function_special_calls[[i]]
+      fun_call_text <- gsub("[`'\"]", "", function_special_calls_text[i])
 
       if (!fun_call_text %in% base_pkgs$text) {
         if (grepl(".+\\$.+", fun_call_text)) {
